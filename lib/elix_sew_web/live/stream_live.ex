@@ -7,15 +7,15 @@ defmodule ElixSewWeb.StreamLive do
   def mount(_params, _session, socket) do
     signaling = Membrane.WebRTC.Signaling.new()
 
-    {:ok, _sup, pipeline_pid} = ElixSew.Stitcher.Sew.start(signaling)
-    Process.monitor(pipeline_pid)
+    socket = socket |> Player.attach(id: "player", signaling: signaling)
 
-    socket =
-      socket
-      |> assign(pipeline_pid: pipeline_pid, playing?: true)
-      |> Player.attach(id: "player", signaling: signaling)
-
-    {:ok, socket}
+    if connected?(socket) do
+      sink_id = ElixSew.Stitcher.Sew.add_webrtc_sink(signaling)
+      socket = assign(socket, sink_id: sink_id)
+      {:ok, socket}
+    else
+      {:ok, socket}
+    end
   end
 
   @impl true
@@ -42,12 +42,21 @@ defmodule ElixSewWeb.StreamLive do
   @impl true
   def handle_event("replay", _params, socket) do
     signaling = Membrane.WebRTC.Signaling.new()
-    {:ok, _sup, pipeline_pid} = ElixSew.Stitcher.Sew.start(signaling)
-    Process.monitor(pipeline_pid)
+    # Replace sink
+    if sink_id = socket.assigns[:sink_id], do: ElixSew.Stitcher.Sew.remove_webrtc_sink(sink_id)
+    sink_id = ElixSew.Stitcher.Sew.add_webrtc_sink(signaling)
 
     {:noreply,
      socket
-     |> assign(pipeline_pid: pipeline_pid, playing?: true)
+     |> assign(sink_id: sink_id, playing?: true)
      |> Player.attach(id: "player", signaling: signaling)}
   end
+
+  @impl true
+  def terminate(_reason, %{assigns: %{sink_id: sink_id}}) when not is_nil(sink_id) do
+    ElixSew.Stitcher.Sew.remove_webrtc_sink(sink_id)
+    :ok
+  end
+
+  def terminate(_reason, _socket), do: :ok
 end

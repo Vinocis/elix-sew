@@ -11,6 +11,21 @@ defmodule ElixSew.Application do
       ElixSewWeb.Telemetry,
       {DNSCluster, query: Application.get_env(:elix_sew, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: ElixSew.PubSub},
+      {ElixSew.Stitcher.Sew, [port: 5000]},
+      Supervisor.child_spec({MuonTrap.Daemon, [
+        "gst-launch-1.0",
+        [
+          "souphttpsrc", "location=http://62.131.207.209:8080/cam_1.cgi", "is-live=true", "do-timestamp=true", "!",
+          "multipartdemux", "!",
+          "jpegdec", "!", "videoconvert", "!",
+          "x264enc", "tune=zerolatency", "speed-preset=ultrafast", "bitrate=2000", "bframes=0", "aud=true", "key-int-max=30", "!",
+          "h264parse", "config-interval=1", "!",
+          "video/x-h264,stream-format=byte-stream,alignment=au", "!",
+          "rtph264pay", "pt=96", "!",
+          "udpsink", "host=127.0.0.1", "port=5000"
+        ],
+        [stderr_to_stdout: true, log_output: :debug]
+      ]}, id: :gstreamer_ingest, restart: :permanent),
       # Start a worker by calling: ElixSew.Worker.start_link(arg)
       # {ElixSew.Worker, arg},
       # Start to serve requests, typically the last entry

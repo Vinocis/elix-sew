@@ -70,7 +70,8 @@ defmodule ElixSew.MixProject do
       {:membrane_h26x_plugin, "~> 0.10.5"},
       {:membrane_h264_ffmpeg_plugin, "~> 0.32.3"},
       {:membrane_file_plugin, "~> 0.17.2"},
-      {:membrane_webrtc_plugin, "~> 0.25.3"}
+      {:membrane_webrtc_plugin, "~> 0.25.3"},
+      {:muontrap, "~> 1.0"}
     ]
   end
 
